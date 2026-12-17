@@ -1,0 +1,37 @@
+{
+  "projectName": "titanic",
+  "stack": "node",
+  "capabilities": {
+    "docker": false,
+    "db": false,
+    "prettier": false,
+    "npm": true,
+    "playwright": true,
+    "screenshot": true,
+    "git": true,
+    "logs": false
+  },
+  "docker": { "enabled": false },
+  "style": {
+    "sources": ["js/main.js", "js/ship.js", "js/environment.js", "style.css"],
+    "rules": [
+      "Відступи 4 пробіли, одинарні лапки, крапка з комою, ES modules.",
+      "THREE і nipplejs — глобальні змінні зі скриптів js/*.min.js, їх не імпортувати.",
+      "Коментарі в коді англійською, тексти в інтерфейсі українською.",
+      "Зберігати наявні переноси рядків і не переформатовувати сторонній код."
+    ],
+    "preserveLocalConventions": true
+  },
+  "instructions": [
+    "Браузерна 3D-гра на Three.js r128 (локальний js/three.min.js) без бекенду та бази даних. Точка входу: index.html -> js/main.js. Стан гри: js/state.js.",
+    "Файли в корені script.js, screen.js та v0.1.1.html не підключені до index.html: гру редагувати в js/.",
+    "Не змінювати геймплей і вигляд без прямого прохання. Головна платформа — телефони, зокрема старі Android.",
+    "Логіка гри прив'язана до кадрів (game.time += 0.016), цикл обмежений 60 FPS у limitedLoop (js/main.js). Не прибирати обмеження без переходу на delta time.",
+    "Кожну geometry і material, створені під час гри, звільняти через dispose() або перевикористовувати спільні. Видаляти об'єкт із його фактичного parent (кораблеві ефекти лежать у shipGroup, а не в scene).",
+    "Кімнати інтер'єру видимі лише коли активні: їхні лампи інакше навантажують кожен піксель палуби. Нові повторювані деталі корабля робити через InstancedMesh (frustumCulled = false у r128).",
+    "Перевірка: npx playwright test (сервер npx serve на порту 3000 запускається сам). Для змін рендерингу порівнювати renderer.info (calls, geometries) і скриншоти до та після.",
+    "Зміни продуктивності підтверджувати замірами, а не припущеннями.",
+    "tests/game-performance.spec.js захищає бюджети продуктивності. Якщо тест падає, виправляти код, а не послаблювати поріг. Нову оптимізацію закріплювати тестом.",
+    "Збірка: npm run build створює dist_site. Комітити та пушити лише на пряме прохання."
+  ]
+}

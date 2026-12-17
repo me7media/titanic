@@ -154,7 +154,8 @@ export function updateEnvironment(time) {
         w.scale.set(w.scale.x + 0.05, w.scale.y + 0.05, 1);
         w.material.opacity -= 0.01;
         if (w.material.opacity <= 0) {
-            sceneRef.remove(w);
+            // Wakes are children of shipGroup, so detach from the actual parent
+            if (w.parent) w.parent.remove(w);
             w.material.dispose();
             wakes.splice(i, 1);
         }
@@ -204,7 +205,7 @@ export function updateEnvironment(time) {
     game.ship.lastZ = game.ship.zPos;
 
     // Icebergs physical movement and collision logic
-    if (Math.random() < 0.0003) spawnIceberg(); // Spawn rate 10x less
+    if (game.icebergMode !== 'off' && game.phase === 'sailing' && Math.random() < 0.0003) spawnIceberg(); // Spawn rate 10x less
     for (let i = icebergs.length - 1; i >= 0; i--) {
         const ice = icebergs[i];
         ice.position.x -= game.ship.speed * 0.4;
@@ -221,6 +222,7 @@ export function updateEnvironment(time) {
                 // Clear all current wakes/traces
                 wakes.forEach(w => {
                     if (w.parent) w.parent.remove(w);
+                    w.material.dispose();
                 });
                 wakes.length = 0;
                 
@@ -237,6 +239,10 @@ export function updateEnvironment(time) {
         
         if (ice.position.x < -300) {
             sceneRef.remove(ice);
+            // Free GPU buffers (the material is shared with the chunks)
+            ice.geometry.dispose();
+            ice.children.forEach(chunk => chunk.geometry.dispose());
+            ice.material.dispose();
             icebergs.splice(i, 1);
         }
     }

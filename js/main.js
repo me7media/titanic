@@ -24,7 +24,7 @@ export let scene;
 export let gameStatus = 'playing'; // 'playing', 'won', 'lost'
 export let winTimer = 0;
 export let restartTimer = 0;
-let camera, renderer, rescueBoat;
+let camera, renderer, rescueBoat, roomGroups;
 
 /** @type {THREE.AmbientLight} Global light for overall scene visibility */
 let ambientLight;
@@ -62,7 +62,8 @@ function init() {
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    // Above 2x the extra pixels are barely visible but heat up the phone
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // Tone mapping to brighten colors
@@ -106,7 +107,7 @@ function init() {
     // Init Modules
     initEnvironment(scene);
     initShip(scene);
-    initInteriors(scene);
+    roomGroups = initInteriors(scene);
 
     const chars = initCharacters(scene);
     jackMesh = chars.jackMesh;
@@ -118,7 +119,7 @@ function init() {
     rescueBoat.visible = false;
     scene.add(rescueBoat);
 
-    renderer.setAnimationLoop(gameLoop);
+    renderer.setAnimationLoop(limitedLoop);
 }
 
 // Global Event Listeners
@@ -290,7 +291,7 @@ function updateGameplay() {
         }
     }
 
-    const modeIndicator = document.getElementById('mode-indicator');
+    const modeIndicator = document.getElementById('current-mode');
     if (modeIndicator) {
         modeIndicator.textContent = game.controlMode === 'ship' ? 'Корабель' : (game.controlMode === 'freecam' ? 'Вільна Камера' : game.players[game.controlMode].name);
     }
@@ -618,6 +619,20 @@ function updateGameplay() {
     });
 }
 
+const FRAME_MS = 1000 / 60;
+let nextFrameAt = 0;
+
+/**
+ * Caps the loop at 60 FPS: game logic advances per frame, so 90/120 Hz screens
+ * would otherwise run it faster and render up to twice as much.
+ * @param {number} now - requestAnimationFrame timestamp in ms.
+ */
+function limitedLoop(now) {
+    if (now < nextFrameAt - 1) return; // 1 ms tolerance for timer jitter
+    nextFrameAt = Math.max(nextFrameAt + FRAME_MS, now);
+    gameLoop();
+}
+
 /**
  * The high-level Animation Loop
  * Executed every frame by Three.js. Sets the clock and updates all high-level systems.
@@ -654,6 +669,8 @@ function gameLoop() {
             location.reload();
         }
     }
+
+    for (const room in roomGroups) roomGroups[room].visible = room === game.currentRoom;
 
     // Render Scene
     renderer.render(scene, camera);

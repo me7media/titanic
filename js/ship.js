@@ -3,6 +3,9 @@ import { game } from './state.js';
 export let shipGroup, bowGroup, sternGroup, unifiedHullsGroup;
 export const splitHulls = [];
 
+// Shared by all smoke puffs: a new geometry per puff leaks GPU memory
+let smokeGeo;
+
 /**
  * Initializes the titanic ship model, materials, and groups.
  * Handles procedural hull generation for both unified and split (sinking) versions.
@@ -99,19 +102,14 @@ export function initShip(scene) {
     const portMat = new THREE.MeshBasicMaterial({ color: 0x88bbff, side: THREE.DoubleSide });
     const portGeo = new THREE.CircleGeometry(0.22, 12);
     
+    const sternPorts = [], bowPorts = [];
     function addPort(x, y) {
         if (Math.abs(x) < 1.0) return; 
-        const group = x < 0 ? sternModelGroup : bowModelGroup;
+        const list = x < 0 ? sternPorts : bowPorts;
         const sheer = getSheer(x);
         const hullZ = getHullZ(x, y + sheer, 16.0); // 16.0 is half of 32
         
-        const p1 = new THREE.Mesh(portGeo, portMat);
-        p1.position.set(x, y + sheer, hullZ + 0.05);
-        group.add(p1);
-        
-        const p2 = new THREE.Mesh(portGeo, portMat);
-        p2.position.set(x, y + sheer, -hullZ - 0.05);
-        group.add(p2);
+        list.push([x, y + sheer, hullZ + 0.05], [x, y + sheer, -hullZ - 0.05]);
     }
 
     // Top tier: Groups of 3 (gap on every 4th)
@@ -121,6 +119,16 @@ export function initShip(scene) {
     }
     for (let x = -82; x <= 82; x += 1.6) addPort(x, 12.5);
     for (let x = -80; x <= 80; x += 4.5) addPort(x, 9.0);
+
+    // One instanced draw call per ship half instead of one per porthole
+    const matrix = new THREE.Matrix4();
+    [[sternPorts, sternModelGroup], [bowPorts, bowModelGroup]].forEach(([list, group]) => {
+        const ports = new THREE.InstancedMesh(portGeo, portMat, list.length);
+        list.forEach(([x, y, z], i) => ports.setMatrixAt(i, matrix.makeTranslation(x, y, z)));
+        // r128 culls by the single base geometry, which would hide all instances at once
+        ports.frustumCulled = false;
+        group.add(ports);
+    });
 
     // Decks
     /**
@@ -622,7 +630,8 @@ export function updateShip(shipGroup) {
     if (game.phase === 'sailing' && game.ship.speed > 0.1) {
         if (Math.random() < 0.3 && shipGroup.userData.funnels) {
             shipGroup.userData.funnels.forEach(f => {
-                const s = new THREE.Mesh(new THREE.SphereGeometry(1.5, 8, 8), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.8 }));
+                smokeGeo = smokeGeo || new THREE.SphereGeometry(1.5, 8, 8);
+                const s = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.8 }));
                 s.position.set(f.x, f.y, f.z); shipGroup.add(s); smokes.push(s);
             });
         }

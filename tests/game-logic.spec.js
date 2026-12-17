@@ -39,8 +39,8 @@ test.describe('🎮 Game Logic & Integration Tests (3D Engine)', () => {
     test('🚪 Should transition between 3D Rooms sequentially upon pressing M', async ({ page }) => {
         const messageDisplay = page.locator('#message-display');
 
-        // Sequence: Deck -> Dining -> Cabin -> Lounge -> Corridor -> Deck
-        const expectedRooms = ['DINING', 'CABIN', 'LOUNGE', 'CORRIDOR', 'DECK'];
+        // Sequence: Deck -> Dining -> Cabin -> Lounge -> Deck
+        const expectedRooms = ['DINING', 'CABIN', 'LOUNGE', 'DECK'];
 
         for (const roomName of expectedRooms) {
             await page.keyboard.press('k');

@@ -13,6 +13,8 @@ export function initInteriors(scene, singleRoom = null) {
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.8 });
     const whiteCloth = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
     
+    const groups = {};
+
     rooms.forEach(room => {
         const yBase = singleRoom ? 0 : (ROOM_Y_POSITIONS[room] || 0);
         const group = new THREE.Group();
@@ -52,8 +54,13 @@ export function initInteriors(scene, singleRoom = null) {
                 break;
         }
 
+        // Lights of hidden rooms still cost GPU time, so the game shows only the current one
+        group.visible = !!singleRoom;
+        groups[room] = group;
         scene.add(group);
     });
+
+    return groups;
 }
 
 // ==========================================
