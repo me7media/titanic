@@ -34,6 +34,9 @@ let hemiLight;
 /** @type {THREE.DirectionalLight} Key light simulating the moon, provides shadows */
 let moonLight;
 
+/** Seconds both heroes must survive in the boat after the break: the stern needs ~150 s to go under. */
+const WIN_SECONDS = 150;
+
 /**
  * Deck Level Definitions
  * Used for character positioning and physics boundaries on different decks of the ship.
@@ -454,7 +457,7 @@ function updateGameplay() {
                 player.hunger = Math.max(0, player.hunger - (player.pose === 'lie' ? 0.05 : 0.2));
                 
                 // Warmth drops fast outdoors, especially if sinking
-                let dropWarmth = isPlayerInterior ? 0.05 : 0.5;
+                let dropWarmth = isPlayerInterior ? 0.05 : 0.25;
                 if (game.phase === 'sinking' && !isPlayerInterior) {
                     // Slower freezing until the break as requested (2x drop instead of 4x)
                     dropWarmth *= game.ship.isBroken ? 4 : 2; 
@@ -669,7 +672,7 @@ function gameLoop() {
         // Victory only possible AFTER the ship breaks and both are saved
         if (game.ship.isBroken && game.players.jack.onBoat && game.players.rose.onBoat) {
             winTimer += 0.016; 
-            if (winTimer > 30) {
+            if (winTimer > WIN_SECONDS) {
                 gameStatus = 'won';
                 showFinalStatus("ПЕРЕМОГА", "Джек та Роуз врятовані! Легенда продовжується...");
                 restartTimer = 15;
