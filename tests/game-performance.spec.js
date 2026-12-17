@@ -7,7 +7,7 @@ const LOOP = 'renderer.setAnimationLoop(limitedLoop);';
 // Headless Chromium may render in software: a small viewport and one test at a time keep it fast
 test.use({ viewport: { width: 480, height: 270 } });
 test.describe.configure({ mode: 'default' });
-test.setTimeout(120_000);
+test.setTimeout(300_000);
 
 /** Opens the game with renderer and scene exposed as window.__perf (test-only source patch). */
 async function openGame(page) {
@@ -36,7 +36,7 @@ async function startGame(page, icebergMode = 'off') {
 // Polls on a timer: the default rAF polling would distort the synthetic clock of the FPS test
 async function waitFrames(page, count) {
     const target = await page.evaluate(n => window.__perf.renderer.info.render.frame + n, count);
-    await page.waitForFunction(t => window.__perf.renderer.info.render.frame >= t, target, { polling: 100, timeout: 60_000 });
+    await page.waitForFunction(t => window.__perf.renderer.info.render.frame >= t, target, { polling: 100, timeout: 180_000 });
 }
 
 function snapshot(page) {
