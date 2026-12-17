@@ -10,6 +10,7 @@ import { initCharacters, updateCharacterPose } from './characters.js';
 import { initInteriors } from './interiors.js';
 import { bowGroup, shipGroup, sternGroup } from './ship.js';
 import { initInput, isMobile } from './input.js';
+import { initVideoMenu, videoSettings } from './video-settings.js';
  
 // Developer tool: Manual break trigger (Global access for test.html and console)
 window.testBreak = () => {
@@ -65,7 +66,6 @@ function init() {
     // Above 2x the extra pixels are barely visible but heat up the phone
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // Tone mapping to brighten colors
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
@@ -87,8 +87,6 @@ function init() {
     // Front and to the side: +X, +Y, -Z (to match user's desired lighting shift)
     moonLight.position.set(150, 120, -100);
     moonLight.castShadow = true;
-    moonLight.shadow.mapSize.width = 2048;
-    moonLight.shadow.mapSize.height = 2048;
     moonLight.shadow.camera.left = -100;
     moonLight.shadow.camera.right = 100;
     moonLight.shadow.camera.top = 100;
@@ -119,7 +117,26 @@ function init() {
     rescueBoat.visible = false;
     scene.add(rescueBoat);
 
+    initVideoMenu(applyVideoSettings); // sets shadow quality before the first render
+
     renderer.setAnimationLoop(limitedLoop);
+}
+
+/**
+ * Applies the choices of the video menu; also safe to call while the game runs.
+ * @param {{blur: boolean, shadows: string}} settings
+ */
+function applyVideoSettings({ blur, shadows }) {
+    document.body.classList.toggle('no-blur', !blur);
+
+    const type = shadows === 'low' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    if (renderer.shadowMap.type === type && moonLight.shadow.map) return;
+    renderer.shadowMap.type = type;
+    moonLight.shadow.mapSize.setScalar(shadows === 'low' ? 1024 : 2048);
+    // The shadow texture and the shaders are rebuilt on the next frame
+    moonLight.shadow.map?.dispose();
+    moonLight.shadow.map = null;
+    scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
 }
 
 // Global Event Listeners
@@ -619,23 +636,25 @@ function updateGameplay() {
     });
 }
 
-const FRAME_MS = 1000 / 60;
+const LOGIC_FPS = 60;
 let nextFrameAt = 0;
 
 /**
- * Caps the loop at 60 FPS: game logic advances per frame, so 90/120 Hz screens
- * would otherwise run it faster and render up to twice as much.
+ * Caps rendering at 60 or 30 FPS (video menu). Game logic advances in fixed steps,
+ * 60 per second, so 30 FPS runs two steps per rendered frame at the same game speed.
  * @param {number} now - requestAnimationFrame timestamp in ms.
  */
 function limitedLoop(now) {
     if (now < nextFrameAt - 1) return; // 1 ms tolerance for timer jitter
-    nextFrameAt = Math.max(nextFrameAt + FRAME_MS, now);
-    gameLoop();
+    nextFrameAt = Math.max(nextFrameAt + 1000 / videoSettings.fps, now);
+    for (let i = LOGIC_FPS / videoSettings.fps; i > 0; i--) gameLoop();
+
+    for (const room in roomGroups) roomGroups[room].visible = room === game.currentRoom;
+    renderer.render(scene, camera);
 }
 
 /**
- * The high-level Animation Loop
- * Executed every frame by Three.js. Sets the clock and updates all high-level systems.
+ * One fixed logic step (1/60 s): sets the clock and updates all high-level systems.
  */
 function gameLoop() {
     if (game.running) {
@@ -669,11 +688,6 @@ function gameLoop() {
             location.reload();
         }
     }
-
-    for (const room in roomGroups) roomGroups[room].visible = room === game.currentRoom;
-
-    // Render Scene
-    renderer.render(scene, camera);
 }
 
 /**

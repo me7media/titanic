@@ -29,7 +29,8 @@ async function startGame(page, icebergMode = 'off') {
         const { game } = await import('/js/state.js');
         game.icebergMode = mode;
     }, icebergMode);
-    await page.waitForFunction(async () => (await import('/js/state.js')).game.running);
+    // Not waitForFunction: an async predicate returns a promise, which counts as true at once
+    await expect.poll(() => page.evaluate(async () => (await import('/js/state.js')).game.running)).toBe(true);
     await waitFrames(page, 90);
 }
 
