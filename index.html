@@ -24,7 +24,10 @@
         <div id="ui-overlay">
             <header>
                 <h1>Титанік</h1>
-                <div id="mode-indicator"><span id="current-mode">Корабель</span></div>
+                <div class="header-tools">
+                    <button id="btn-video" type="button" title="Налаштування відео" aria-label="Налаштування відео">⚙️</button>
+                    <div id="mode-indicator"><span id="current-mode">Корабель</span></div>
+                </div>
             </header>
 
             <div id="character-stats">
@@ -85,6 +88,20 @@
                 <div class="hint-item"><span>K</span> 🚪 Перейти до кімнати</div>
                 <div class="hint-item"><span>H</span> ❓ Допомога</div>
             </nav>
+
+            <div id="video-menu" class="hidden">
+                <button id="close-video" type="button">✖</button>
+                <h2>Відео</h2>
+                <div class="video-row"><span>Кадри за секунду</span><div>
+                    <button type="button" data-setting="fps" data-value="60">60</button><button type="button" data-setting="fps" data-value="30">30</button>
+                </div></div>
+                <div class="video-row"><span>Розмиття панелей</span><div>
+                    <button type="button" data-setting="blur" data-value="true">Увімк.</button><button type="button" data-setting="blur" data-value="false">Вимк.</button>
+                </div></div>
+                <div class="video-row"><span>Тіні</span><div>
+                    <button type="button" data-setting="shadows" data-value="high">Складні</button><button type="button" data-setting="shadows" data-value="low">Прості</button>
+                </div></div>
+            </div>
 
             <div id="help-menu" class="hidden">
                 <button id="close-help">✖</button>
