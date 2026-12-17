@@ -5,12 +5,13 @@ let showMessageFn = null;
 
 export function initAudio(showMsg) {
     showMessageFn = showMsg;
-    
-    if (!mainCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        mainCtx = new AudioContext();
-    }
+    if (mainCtx) return; // sounds are created once; later taps only resume the context
 
+    // iOS 16.4+: without this the ring/silent switch mutes all Web Audio
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    mainCtx = new AudioContext();
     const ctx = mainCtx;
 
     function createEngineSound() {
@@ -51,7 +52,11 @@ export function initAudio(showMsg) {
         const beatLen = 60 / bpm;
 
         function playLoop() {
-            if (ctx.state !== 'running') return;
+            // Interrupted (call, app switch): wait, do not end the loop
+            if (ctx.state !== 'running') {
+                setTimeout(playLoop, 500);
+                return;
+            }
             let t = ctx.currentTime + 0.1;
             melody.forEach(n => {
                 const osc = ctx.createOscillator();
@@ -70,27 +75,23 @@ export function initAudio(showMsg) {
         playLoop();
     }
 
-    const startAudio = async () => {
-        try {
-            if (ctx.state === 'suspended') await ctx.resume();
-            createEngineSound();
+    // iOS reports 'interrupted' besides 'suspended', and resume() needs a user gesture
+    const unlock = () => {
+        if (ctx.state === 'running') return Promise.resolve();
+        return ctx.resume();
+    };
+    window.resumeAudio = () => { unlock().catch(() => {}); };
+    ['touchend', 'click', 'keydown'].forEach(evt => window.addEventListener(evt, window.resumeAudio, { passive: true }));
+
+    // Sources started on a suspended context begin playing as soon as it resumes
+    createEngineSound();
+    unlock()
+        .then(() => {
             playMelody();
-            if (showMessageFn) showMessageFn("Звук: ПРАЦЮЄ ✅");
-        } catch (e) {
-            if (showMessageFn) showMessageFn("Звук: ТРЕБА ДОТИК 👆");
-        }
-    };
-
-    // Global helper for mobile touch re-activation
-    window.resumeAudio = () => {
-        if (ctx && ctx.state === 'suspended') {
-            ctx.resume().then(() => {
-                if (ctx.state === 'running') {
-                    startAudio();
-                }
-            });
-        }
-    };
-
-    startAudio();
+            showMessageFn?.("Звук: ПРАЦЮЄ ✅");
+        })
+        .catch(() => {
+            playMelody();
+            showMessageFn?.("Звук: ТРЕБА ДОТИК 👆");
+        });
 }
