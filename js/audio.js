@@ -31,7 +31,7 @@ export function initAudio(showMsg) {
         filter.frequency.value = 100;
 
         const gainNode = ctx.createGain();
-        gainNode.gain.value = 0.45;
+        gainNode.gain.value = 0.8;
 
         whiteNoise.connect(filter);
         filter.connect(gainNode);
@@ -64,7 +64,7 @@ export function initAudio(showMsg) {
                 osc.type = 'triangle';
                 osc.frequency.value = 440 * Math.pow(2, (n.note - 69) / 12);
                 gain.gain.setValueAtTime(0, t);
-                gain.gain.linearRampToValueAtTime(0.06, t + 0.05);
+                gain.gain.linearRampToValueAtTime(0.3, t + 0.05);
                 gain.gain.exponentialRampToValueAtTime(0.001, t + (n.dur * beatLen) - 0.05);
                 osc.connect(gain); gain.connect(ctx.destination);
                 osc.start(t); osc.stop(t + (n.dur * beatLen));
